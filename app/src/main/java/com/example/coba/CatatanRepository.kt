@@ -1,4 +1,3 @@
-
 package com.example.coba
 
 import kotlinx.coroutines.flow.Flow
@@ -19,11 +18,19 @@ class CatatanRepository(
         catatanDao.sisipkan(catatan)
     }
 
+    suspend fun ambilPerId(id: Int): Catatan? {
+        return catatanDao.ambilPerId(id)
+    }
+
     suspend fun hapus(catatan: Catatan) {
         catatanDao.hapus(catatan)
     }
 
     suspend fun update(catatan: Catatan) {
         catatanDao.update(catatan)
+    }
+
+    suspend fun pulihkan(catatan: Catatan) {
+        catatanDao.sisipkan(catatan)
     }
 }

@@ -23,6 +23,9 @@ interface CatatanDao {
     @Query("SELECT * FROM catatan ORDER BY dibuatPada DESC")
     fun ambilSemua(): Flow<List<Catatan>>
 
+    @Query("SELECT * FROM catatan WHERE id = :id")
+    suspend fun ambilPerId(id: Int): Catatan?
+
     @Query("SELECT * FROM catatan WHERE judul LIKE '%' || :kunci || '%' ORDER BY dibuatPada DESC")
     fun cari(kunci: String): Flow<List<Catatan>>
 }

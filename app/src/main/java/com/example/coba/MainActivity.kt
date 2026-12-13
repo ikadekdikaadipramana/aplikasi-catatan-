@@ -1,3 +1,4 @@
+
 package com.example.coba
 
 import android.os.Bundle
@@ -8,12 +9,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.coba.ui.theme.CobaTheme
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.example.coba.ui.theme.CobaTheme
 
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -24,55 +25,76 @@ class MainActivity : ComponentActivity() {
                 darkTheme = true,
                 dynamicColor = false
             ) {
-                val catatanViewModel: CatatanViewModel = viewModel()
-                var halaman by remember { mutableStateOf("Beranda") }
+                val authViewModel: AuthViewModel = viewModel()
+                val authState by authViewModel.state.collectAsState()
 
-                Scaffold(
-                    modifier = Modifier.fillMaxSize(),
-                    bottomBar = {
-                        NavigationBar {
-                            NavigationBarItem(
-                                selected = halaman == "Beranda",
-                                onClick = { halaman = "Beranda" },
-                                icon = { Text("⌂") },
-                                label = { Text("Beranda") }
-                            )
+                if (authState is AuthUiState.SudahLogin) {
 
-                            NavigationBarItem(
-                                selected = halaman == "Tambah",
-                                onClick = { halaman = "Tambah" },
-                                icon = { Text("+") },
-                                label = { Text("Tambah") }
-                            )
+                    val catatanViewModel: CatatanViewModel = viewModel()
+                    val productViewModel: ProductViewModel = viewModel()
 
-                            NavigationBarItem(
-                                selected = halaman == "Cari",
-                                onClick = { halaman = "Cari" },
-                                icon = { Text("⌕") },
-                                label = { Text("Cari") }
-                            )
+                    var halaman by remember {
+                        mutableStateOf("Beranda")
+                    }
 
-                            NavigationBarItem(
-                                selected = halaman == "Profil",
-                                onClick = { halaman = "Profil" },
-                                icon = { Text("👤") },
-                                label = { Text("Profil") }
-                            )
+                    Scaffold(
+                        modifier = Modifier.fillMaxSize(),
+                        bottomBar = {
+                            NavigationBar {
+                                NavigationBarItem(
+                                    selected = halaman == "Beranda",
+                                    onClick = { halaman = "Beranda" },
+                                    icon = { Text("⌂") },
+                                    label = { Text("Beranda") }
+                                )
+
+                                NavigationBarItem(
+                                    selected = halaman == "Tambah",
+                                    onClick = { halaman = "Tambah" },
+                                    icon = { Text("+") },
+                                    label = { Text("Tambah") }
+                                )
+
+                                NavigationBarItem(
+                                    selected = halaman == "Cari",
+                                    onClick = { halaman = "Cari" },
+                                    icon = { Text("⌕") },
+                                    label = { Text("Cari") }
+                                )
+
+                                NavigationBarItem(
+                                    selected = halaman == "Produk",
+                                    onClick = { halaman = "Produk" },
+                                    icon = { Text("🛍") },
+                                    label = { Text("Produk") }
+                                )
+
+                                NavigationBarItem(
+                                    selected = halaman == "Profil",
+                                    onClick = { halaman = "Profil" },
+                                    icon = { Text("👤") },
+                                    label = { Text("Profil") }
+                                )
+                            }
+                        }
+                    ) { padding ->
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(padding)
+                        ) {
+                            when (halaman) {
+                                "Beranda" -> LayarBeranda(catatanViewModel)
+                                "Tambah" -> LayarTambah(catatanViewModel)
+                                "Cari" -> LayarCari(catatanViewModel)
+                                "Produk" -> LayarProduk(productViewModel)
+                                "Profil" -> LayarProfil(authViewModel)
+                            }
                         }
                     }
-                ) { padding ->
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(padding)
-                    ) {
-                        when (halaman) {
-                            "Beranda" -> LayarBeranda(catatanViewModel)
-                            "Tambah" -> LayarTambah(catatanViewModel)
-                            "Cari" -> LayarCari(catatanViewModel)
-                            "Profil" -> LayarProfil()
-                        }
-                    }
+
+                } else {
+                    LoginScreen(authViewModel)
                 }
             }
         }

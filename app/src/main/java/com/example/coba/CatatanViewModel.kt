@@ -1,3 +1,4 @@
+
 package com.example.coba
 
 import android.app.Application
@@ -21,6 +22,7 @@ class CatatanViewModel(application: Application) : AndroidViewModel(application)
             initialValue = emptyList()
         )
 
+    // CREATE
     fun tambahCatatan(judul: String, isi: String, kategori: String) {
         viewModelScope.launch {
             repository.tambah(
@@ -33,18 +35,37 @@ class CatatanViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    // READ berdasarkan ID
+    suspend fun ambilPerId(id: Int): Catatan? {
+        return repository.ambilPerId(id)
+    }
+
+    // DELETE
     fun hapusCatatan(catatan: Catatan) {
         viewModelScope.launch {
             repository.hapus(catatan)
         }
     }
 
-    fun editCatatan(catatan: Catatan) {
+    // UPDATE
+    fun editCatatan(
+        catatan: Catatan,
+        selesai: () -> Unit = {}
+    ) {
         viewModelScope.launch {
             repository.update(catatan)
+            selesai()
         }
     }
 
+    // RESTORE
+    fun pulihkanCatatan(catatan: Catatan) {
+        viewModelScope.launch {
+            repository.pulihkan(catatan)
+        }
+    }
+
+    // SEARCH
     fun cariCatatan(kunci: String): Flow<List<Catatan>> {
         return repository.cari(kunci)
     }
