@@ -1,4 +1,3 @@
-
 package com.example.coba
 
 import android.app.Application
@@ -10,10 +9,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class CatatanViewModel(application: Application) : AndroidViewModel(application) {
+class CatatanViewModel(application: Application) :
+    AndroidViewModel(application) {
 
     private val database = AppDatabase.getDatabase(application)
-    private val repository = CatatanRepository(database.catatanDao())
+
+    private val repository =
+        CatatanRepository(database.catatanDao())
 
     val daftarCatatan: StateFlow<List<Catatan>> =
         repository.ambilSemua().stateIn(
@@ -23,7 +25,11 @@ class CatatanViewModel(application: Application) : AndroidViewModel(application)
         )
 
     // CREATE
-    fun tambahCatatan(judul: String, isi: String, kategori: String) {
+    fun tambahCatatan(
+        judul: String,
+        isi: String,
+        kategori: String
+    ) {
         viewModelScope.launch {
             repository.tambah(
                 Catatan(
@@ -35,16 +41,21 @@ class CatatanViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    // READ berdasarkan ID
+    // READ BERDASARKAN ID
     suspend fun ambilPerId(id: Int): Catatan? {
         return repository.ambilPerId(id)
     }
 
-    // DELETE
+    // DELETE BIASA
     fun hapusCatatan(catatan: Catatan) {
         viewModelScope.launch {
             repository.hapus(catatan)
         }
+    }
+
+    // DELETE UNTUK PROSES UNDO
+    suspend fun hapusCatatanSekarang(catatan: Catatan) {
+        repository.hapus(catatan)
     }
 
     // UPDATE
@@ -58,11 +69,16 @@ class CatatanViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    // RESTORE
+    // RESTORE BIASA
     fun pulihkanCatatan(catatan: Catatan) {
         viewModelScope.launch {
             repository.pulihkan(catatan)
         }
+    }
+
+    // RESTORE UNTUK PROSES UNDO
+    suspend fun pulihkanCatatanSekarang(catatan: Catatan) {
+        repository.pulihkan(catatan)
     }
 
     // SEARCH

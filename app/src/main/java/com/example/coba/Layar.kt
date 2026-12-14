@@ -1,52 +1,84 @@
 
 package com.example.coba
 
-import androidx.compose.ui.Alignment
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+
+
+
+
+
 
 @Composable
 fun LayarBeranda(viewModel: CatatanViewModel) {
 
-    val daftar by viewModel.daftarCatatan.collectAsStateWithLifecycle()
-
-    var catatanEdit by remember { mutableStateOf<Catatan?>(null) }
-    var catatanUntukDihapus by remember { mutableStateOf<Catatan?>(null) }
-
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    var kunci by remember { mutableStateOf("") }
+    var catatanEdit by remember { mutableStateOf<Catatan?>(null) }
+    var catatanUntukDihapus by remember {
+        mutableStateOf<Catatan?>(null)
+    }
 
-        if (catatanEdit != null) {
+    val daftarCatatan by viewModel
+        .cariCatatan(kunci)
+        .collectAsStateWithLifecycle(initialValue = emptyList())
 
-            FormEditCatatan(
-                catatan = catatanEdit!!,
-                onSimpan = { judul, isi, kategori ->
+    // Tampilan form edit
+    if (catatanEdit != null) {
 
-                    viewModel.editCatatan(
-                        catatanEdit!!.copy(
-                            judul = judul,
-                            isi = isi,
-                            kategori = kategori
-                        )
+        FormEditCatatan(
+            catatan = catatanEdit!!,
+
+            onSimpan = { judul, isi, kategori ->
+
+                viewModel.editCatatan(
+                    catatanEdit!!.copy(
+                        judul = judul,
+                        isi = isi,
+                        kategori = kategori
                     )
-
-                    catatanEdit = null
-                },
-                onBatal = {
+                ) {
                     catatanEdit = null
                 }
-            )
+            },
 
-        } else {
+            onBatal = {
+                catatanEdit = null
+            }
+        )
+
+    } else {
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFF111111))
+        ) {
 
             Column(
                 modifier = Modifier
@@ -54,65 +86,175 @@ fun LayarBeranda(viewModel: CatatanViewModel) {
                     .padding(16.dp)
             ) {
 
+                // JUDUL BERANDA
                 Text(
-                    text = "Daftar Catatan",
-                    style = MaterialTheme.typography.titleLarge
+                    text = "Catatan Saya",
+                    color = Color.White,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Bold
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                // Pemeriksaan apakah daftar catatan kosong
-                if (daftar.isEmpty()) {
+                // KOLOM PENCARIAN
+                OutlinedTextField(
+                    value = kunci,
+                    onValueChange = { kunci = it },
+                    placeholder = {
+                        Text("Cari berdasarkan judul")
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedBorderColor = Color(0xFF65469A),
+                        unfocusedBorderColor = Color.Gray,
+                        cursorColor = Color(0xFF65469A)
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                // DAFTAR CATATAN
+                if (daftarCatatan.isEmpty()) {
 
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
+                            .fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Belum ada catatan",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onBackground
+                            text = if (kunci.isBlank()) {
+                                "Belum ada catatan"
+                            } else {
+                                "Catatan tidak ditemukan"
+                            },
+                            color = Color.LightGray,
+                            fontSize = 16.sp
                         )
                     }
 
                 } else {
 
                     LazyColumn(
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(top = 8.dp)
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            bottom = 90.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
 
-                        items(daftar) { catatan ->
+                        items(
+                            items = daftarCatatan,
+                            key = { it.id }
+                        ) { catatan ->
 
-                            KomponenCatatan(
-                                catatan = catatan,
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(24.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = Color(0xFF292929)
+                                )
+                            ) {
 
-                                onEdit = {
-                                    catatanEdit = catatan
-                                },
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(18.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
 
-                                onHapus = {
-                                    catatanUntukDihapus = catatan
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+
+                                        Text(
+                                            text = catatan.judul,
+                                            color = Color.White,
+                                            fontSize = 21.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+
+                                        Text(
+                                            text = catatan.isi,
+                                            color = Color(0xFFBDBDBD),
+                                            fontSize = 17.sp
+                                        )
+
+                                        Surface(
+                                            shape = RoundedCornerShape(14.dp),
+                                            color = Color(0xFF715B65)
+                                        ) {
+                                            Text(
+                                                text = catatan.kategori,
+                                                color = Color.White,
+                                                fontSize = 15.sp,
+                                                modifier = Modifier.padding(
+                                                    horizontal = 15.dp,
+                                                    vertical = 10.dp
+                                                )
+                                            )
+                                        }
+                                    }
+
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+
+                                        // TOMBOL EDIT
+                                        IconButton(
+                                            onClick = {
+                                                catatanEdit = catatan
+                                            }
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Edit,
+                                                contentDescription = "Edit",
+                                                tint = Color.White,
+                                                modifier = Modifier.size(30.dp)
+                                            )
+                                        }
+
+                                        Spacer(
+                                            modifier = Modifier.height(8.dp)
+                                        )
+
+                                        // TOMBOL HAPUS
+                                        IconButton(
+                                            onClick = {
+                                                catatanUntukDihapus = catatan
+                                            }
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Delete,
+                                                contentDescription = "Hapus",
+                                                tint = Color.White,
+                                                modifier = Modifier.size(30.dp)
+                                            )
+                                        }
+                                    }
                                 }
-                            )
+                            }
                         }
                     }
                 }
             }
-        }
 
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(16.dp)
-        )
+            // SNACKBAR UNTUK UNDO
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(16.dp)
+            )
+        }
     }
 
-    // Dialog konfirmasi hapus
-    if (catatanUntukDihapus != null) {
+    // DIALOG KONFIRMASI HAPUS
+    catatanUntukDihapus?.let { target ->
 
         AlertDialog(
             onDismissRequest = {
@@ -124,36 +266,38 @@ fun LayarBeranda(viewModel: CatatanViewModel) {
             },
 
             text = {
-                Text("Apakah kamu yakin ingin menghapus catatan ini?")
+                Text(
+                    "Apakah kamu yakin ingin menghapus catatan \"${target.judul}\"?"
+                )
             },
 
             confirmButton = {
-
                 TextButton(
                     onClick = {
-
                         val catatan = catatanUntukDihapus
 
                         if (catatan != null) {
-
-                            viewModel.hapusCatatan(catatan)
+                            catatanUntukDihapus = null
 
                             scope.launch {
 
+                                // Hapus catatan sampai selesai
+                                viewModel.hapusCatatanSekarang(catatan)
+
+                                // Tampilkan Snackbar
                                 val hasil = snackbarHostState.showSnackbar(
                                     message = "Catatan berhasil dihapus",
                                     actionLabel = "Urungkan",
                                     withDismissAction = true,
-                                    duration = SnackbarDuration.Short
+                                    duration = SnackbarDuration.Long
                                 )
 
+                                // Pulihkan jika Urungkan ditekan
                                 if (hasil == SnackbarResult.ActionPerformed) {
-                                    viewModel.pulihkanCatatan(catatan)
+                                    viewModel.pulihkanCatatanSekarang(catatan)
                                 }
                             }
                         }
-
-                        catatanUntukDihapus = null
                     }
                 ) {
                     Text("Hapus")
@@ -161,7 +305,6 @@ fun LayarBeranda(viewModel: CatatanViewModel) {
             },
 
             dismissButton = {
-
                 TextButton(
                     onClick = {
                         catatanUntukDihapus = null
@@ -175,6 +318,8 @@ fun LayarBeranda(viewModel: CatatanViewModel) {
 }
 
 
+
+
 // =====================================
 // LAYAR TAMBAH CATATAN
 // =====================================
@@ -186,6 +331,9 @@ fun LayarTambah(viewModel: CatatanViewModel) {
     var isi by remember { mutableStateOf("") }
     var kategori by remember { mutableStateOf("Kuliah") }
 
+    val warnaUngu = Color(0xFF65469A)
+    val warnaLatar = Color(0xFF121212)
+
     val pilihanKategori = listOf(
         "Kuliah",
         "Pribadi",
@@ -195,46 +343,99 @@ fun LayarTambah(viewModel: CatatanViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .background(warnaLatar)
+            .padding(
+                horizontal = 20.dp,
+                vertical = 24.dp
+            ),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
 
-        Text("Tambah Catatan")
-
+        // KOLOM JUDUL
         OutlinedTextField(
             value = judul,
             onValueChange = { judul = it },
-            label = { Text("Judul") },
-            modifier = Modifier.fillMaxWidth()
+            placeholder = {
+                Text("Judul")
+            },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Color.LightGray,
+                unfocusedBorderColor = Color.Gray,
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
+                cursorColor = warnaUngu
+            )
         )
 
+        // KOLOM ISI CATATAN
         OutlinedTextField(
             value = isi,
             onValueChange = { isi = it },
-            label = { Text("Isi catatan") },
-            modifier = Modifier.fillMaxWidth()
+            placeholder = {
+                Text("Isi catatan")
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(145.dp),
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Color.LightGray,
+                unfocusedBorderColor = Color.Gray,
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
+                cursorColor = warnaUngu
+            )
         )
 
-        Text("Pilih kategori")
+        // JUDUL KATEGORI
+        Text(
+            text = "Kategori",
+            color = Color.White,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold
+        )
 
-        pilihanKategori.forEach { pilihan ->
+        // PILIHAN KATEGORI
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
 
-            Row(
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            pilihanKategori.forEach { pilihan ->
 
-                RadioButton(
+                FilterChip(
                     selected = kategori == pilihan,
-                    onClick = { kategori = pilihan }
-                )
-
-                Text(
-                    text = pilihan,
-                    modifier = Modifier.padding(top = 12.dp)
+                    onClick = {
+                        kategori = pilihan
+                    },
+                    label = {
+                        Text(
+                            text = pilihan,
+                            color = Color.White
+                        )
+                    },
+                    shape = RoundedCornerShape(18.dp),
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = warnaUngu,
+                        containerColor = warnaLatar,
+                        selectedLabelColor = Color.White,
+                        labelColor = Color.White
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = kategori == pilihan,
+                        borderColor = Color.Gray,
+                        selectedBorderColor = warnaUngu
+                    )
                 )
             }
         }
 
+        // TOMBOL SIMPAN
         Button(
             onClick = {
 
@@ -248,15 +449,31 @@ fun LayarTambah(viewModel: CatatanViewModel) {
 
                     judul = ""
                     isi = ""
+                    kategori = "Kuliah"
                 }
             },
-
-            enabled = judul.isNotBlank() && isi.isNotBlank()
+            enabled = judul.isNotBlank() && isi.isNotBlank(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(72.dp),
+            shape = RoundedCornerShape(50.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = warnaUngu,
+                contentColor = Color.White,
+                disabledContainerColor = Color(0xFF302B2D),
+                disabledContentColor = Color.Gray
+            )
         ) {
-            Text("Simpan Catatan")
+
+            Text(
+                text = "Simpan",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Medium
+            )
         }
     }
 }
+
 
 
 // =====================================
@@ -363,7 +580,6 @@ fun FormEditCatatan(
     onSimpan: (String, String, String) -> Unit,
     onBatal: () -> Unit
 ) {
-
     var judul by remember(catatan.id) {
         mutableStateOf(catatan.judul)
     }
@@ -382,80 +598,135 @@ fun FormEditCatatan(
         "Pekerjaan"
     )
 
+    val warnaUngu = Color(0xFF65469A)
+    val warnaLatar = Color(0xFF121212)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
-
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .background(warnaLatar)
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-
         Text(
             text = "Edit Catatan",
-            style = MaterialTheme.typography.titleLarge
+            color = Color.White,
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text(
+            text = "Ubah informasi catatan kamu",
+            color = Color.LightGray,
+            fontSize = 14.sp
         )
 
         OutlinedTextField(
             value = judul,
             onValueChange = { judul = it },
-            label = { Text("Judul") },
-            modifier = Modifier.fillMaxWidth()
+            label = { Text("Judul Catatan") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
+                focusedBorderColor = warnaUngu,
+                unfocusedBorderColor = Color.Gray,
+                focusedLabelColor = warnaUngu,
+                unfocusedLabelColor = Color.LightGray,
+                cursorColor = warnaUngu
+            )
         )
 
         OutlinedTextField(
             value = isi,
             onValueChange = { isi = it },
-            label = { Text("Isi catatan") },
-            modifier = Modifier.fillMaxWidth()
+            label = { Text("Isi Catatan") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(180.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
+                focusedBorderColor = warnaUngu,
+                unfocusedBorderColor = Color.Gray,
+                focusedLabelColor = warnaUngu,
+                unfocusedLabelColor = Color.LightGray,
+                cursorColor = warnaUngu
+            )
         )
 
-        Text("Pilih kategori")
+        Text(
+            text = "Kategori",
+            color = Color.White,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold
+        )
 
         pilihanKategori.forEach { pilihan ->
-
             Row(
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-
                 RadioButton(
                     selected = kategori == pilihan,
-                    onClick = { kategori = pilihan }
+                    onClick = { kategori = pilihan },
+                    colors = RadioButtonDefaults.colors(
+                        selectedColor = warnaUngu,
+                        unselectedColor = Color.Gray
+                    )
                 )
 
                 Text(
                     text = pilihan,
-                    modifier = Modifier.padding(top = 12.dp)
+                    color = Color.White,
+                    modifier = Modifier.padding(start = 8.dp)
                 )
             }
         }
 
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        Button(
+            onClick = {
+                if (judul.isNotBlank() && isi.isNotBlank()) {
+                    onSimpan(
+                        judul.trim(),
+                        isi.trim(),
+                        kategori
+                    )
+                }
+            },
+            enabled = judul.isNotBlank() && isi.isNotBlank(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(58.dp),
+            shape = RoundedCornerShape(30.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = warnaUngu
+            )
         ) {
+            Text(
+                text = "Simpan Perubahan",
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
 
-            Button(
-                onClick = {
-
-                    if (judul.isNotBlank() && isi.isNotBlank()) {
-
-                        onSimpan(
-                            judul.trim(),
-                            isi.trim(),
-                            kategori
-                        )
-                    }
-                },
-
-                enabled = judul.isNotBlank() && isi.isNotBlank()
-            ) {
-                Text("Simpan Perubahan")
-            }
-
-            OutlinedButton(
-                onClick = onBatal
-            ) {
-                Text("Batal")
-            }
+        OutlinedButton(
+            onClick = onBatal,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(58.dp),
+            shape = RoundedCornerShape(30.dp)
+        ) {
+            Text(
+                text = "Batal",
+                color = Color.White,
+                fontSize = 17.sp
+            )
         }
     }
 }
+
